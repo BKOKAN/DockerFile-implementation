@@ -1,9 +1,8 @@
-
 package VjezbaSpring2.vjezba2.service.Impl;
 
 import VjezbaSpring2.vjezba2.domain.Hardware;
 import VjezbaSpring2.vjezba2.dto.HardwareDTO;
-import VjezbaSpring2.vjezba2.repository.HardwareRepository;
+import VjezbaSpring2.vjezba2.repository.SpringDataHardwareRepository;
 import VjezbaSpring2.vjezba2.service.HardwareService;
 import org.springframework.stereotype.Service;
 
@@ -12,96 +11,68 @@ import java.util.List;
 @Service
 public class HardwareServiceImpl implements HardwareService {
 
-    private final HardwareRepository repository;
+    private final SpringDataHardwareRepository repository;
 
-    public HardwareServiceImpl(HardwareRepository repository) {
+    public HardwareServiceImpl(SpringDataHardwareRepository repository) {
         this.repository = repository;
     }
 
     @Override
     public List<HardwareDTO> getAllHardware() {
-
         return repository.findAll()
                 .stream()
-                .map(element -> new HardwareDTO(
-                        element.getNaziv(),
-                        element.getCijena(),
-                        element.getTip(),
-                        element.getId(),
-                        element.getKolicina()
-                ))
+                .map(this::map)
                 .toList();
     }
 
     @Override
     public HardwareDTO addHardware(Hardware hardware) {
-
-        Hardware saved = repository.addHardware(hardware);
-
-        return new HardwareDTO(
-                saved.getNaziv(),
-                saved.getCijena(),
-                saved.getTip(),
-                saved.getId(),
-                saved.getKolicina()
-        );
+        Hardware saved = repository.save(hardware);
+        return map(saved);
     }
 
     @Override
     public HardwareDTO getHardwareBySifra(String sifra) {
-
-        Hardware hardware = repository.findBySifra(sifra);
-
-        if (hardware == null) {
-            return null;
-        }
-
-        return new HardwareDTO(
-                hardware.getNaziv(),
-                hardware.getCijena(),
-                hardware.getTip(),
-                hardware.getId(),
-                hardware.getKolicina()
-        );
+        return repository.findBySifra(sifra)
+                .map(this::map)
+                .orElse(null);
     }
 
     @Override
     public HardwareDTO findbyId(Long id) {
-        Hardware hardware = repository.findbyId(id);
-
-        if (hardware == null) {
-            return null;
-        }
-
-        return new HardwareDTO(
-                hardware.getNaziv(),
-                hardware.getCijena(),
-                hardware.getTip(),
-                hardware.getId(),
-                hardware.getKolicina()
-        );
+        return repository.findById(id)
+                .map(this::map)
+                .orElse(null);
     }
 
     @Override
     public HardwareDTO updateHardware(Long id, Hardware hardware) {
-
-        Hardware updated = repository.updateHardware(id, hardware);
-
-        if (updated == null) {
+        if (!repository.existsById(id)) {
             return null;
         }
 
-        return new HardwareDTO(
-                updated.getNaziv(),
-                updated.getCijena(),
-                updated.getTip(),
-                updated.getId(),
-                hardware.getKolicina()
-        );
+        hardware.setId(id);
+        Hardware updated = repository.save(hardware);
+        return map(updated);
     }
 
     @Override
     public boolean delete(Long id) {
-        return repository.delete(id);
+        if (!repository.existsById(id)) {
+            return false;
+        }
+
+        repository.deleteById(id);
+        return true;
+    }
+
+    private HardwareDTO map(Hardware h) {
+        return new HardwareDTO(
+                h.getNaziv(),
+                h.getCijena(),
+                h.getTip(),
+                h.getId(),
+                h.getKolicina()
+        );
     }
 }

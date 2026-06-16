@@ -2,10 +2,11 @@
 package VjezbaSpring2.vjezba2.repository;
 
 import VjezbaSpring2.vjezba2.domain.Hardware;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface HardwareRepository {
+public interface HardwareRepository  {
 
     List<Hardware> findAll();
 
