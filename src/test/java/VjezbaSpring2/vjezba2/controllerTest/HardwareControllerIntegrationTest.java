@@ -39,7 +39,7 @@ class HardwareControllerIntegrationTest {
 
     private String jwtToken;
 
-    private Long createdId;
+    private int createdId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -106,7 +106,7 @@ class HardwareControllerIntegrationTest {
     void testSaveHardware() throws Exception {
 
         Hardware hardware = new Hardware(
-                null,
+                1L,
                 "TEST-999",
                 "Test Processor",
                 new BigDecimal("199.99"),
@@ -125,9 +125,9 @@ class HardwareControllerIntegrationTest {
 
         JsonNode node = objectMapper.readTree(result.getResponse().getContentAsString());
 
-        assertEquals("TEST-999", node.get("naziv").asText());
+        assertEquals("TEST-999", node.get("sifra").asText());
 
-        createdId = node.get("id").asLong();
+        createdId = node.get("id").asInt();
         assertTrue(createdId > 0);
     }
 
