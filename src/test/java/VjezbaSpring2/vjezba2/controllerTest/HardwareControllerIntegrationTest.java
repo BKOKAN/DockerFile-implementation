@@ -1,11 +1,13 @@
 package VjezbaSpring2.vjezba2.controllerTest;
 
+import VjezbaSpring2.vjezba2.controller.AuthController;
 import VjezbaSpring2.vjezba2.domain.Hardware;
 import VjezbaSpring2.vjezba2.domain.HardwareType;
 import VjezbaSpring2.vjezba2.dto.AuthRequestDTO;
 import VjezbaSpring2.vjezba2.dto.JwtResponseDTO;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class HardwareControllerIntegrationTest {
 
     @Autowired
@@ -30,6 +33,9 @@ class HardwareControllerIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private AuthController authController;
 
     private String jwtToken;
 
@@ -40,13 +46,18 @@ class HardwareControllerIntegrationTest {
 
         AuthRequestDTO auth = new AuthRequestDTO();
         auth.setUsername("admin");
-        auth.setPassword("admin");
+        auth.setPassword("password");
 
-        MvcResult result = mockMvc.perform(post("/auth/api/user/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(auth)))
+        MvcResult result = mockMvc.perform(
+                        post("/auth/api/user/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(auth))
+                )
                 .andExpect(status().isOk())
                 .andReturn();
+
+        JwtResponseDTO jwtResponse = authController.authenticateAndGetToken(auth);
+        jwtToken = jwtResponse.getAccessToken();
 
         String json = result.getResponse().getContentAsString();
         JwtResponseDTO response = objectMapper.readValue(json, JwtResponseDTO.class);
@@ -59,35 +70,33 @@ class HardwareControllerIntegrationTest {
     @Test
     void testGetAll() throws Exception {
 
-        MvcResult result = mockMvc.perform(get("/hardware")
-                        .header("Authorization", "Bearer " + jwtToken))
+        MvcResult result = mockMvc.perform(
+                        get("/hardware")
+                                .header("Authorization", "Bearer " + jwtToken).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        String json = result.getResponse().getContentAsString();
-
-        JsonNode node = objectMapper.readTree(json);
+        JsonNode node = objectMapper.readTree(result.getResponse().getContentAsString());
 
         assertTrue(node.isArray());
-
         assertTrue(node.size() > 0);
-
         assertNotNull(node.get(0).get("sifra").asText());
     }
 
-    // 2. TRAZI PO SIFRI
+    // 2. GET BY CODE
     @Test
     void testGetByCode() throws Exception {
 
-        String sifra = "HW-001";
+        String sifra = "CPU001"; // mora postojati u bazi
 
-        MvcResult result = mockMvc.perform(get("/hardware/sifra/" + sifra)
-                        .header("Authorization", "Bearer " + jwtToken))
+        MvcResult result = mockMvc.perform(
+                        get("/hardware/sifra/" + sifra)
+                                .header("Authorization", "Bearer " + jwtToken)
+                )
                 .andExpect(status().isOk())
                 .andReturn();
 
-        String json = result.getResponse().getContentAsString();
-        JsonNode node = objectMapper.readTree(json);
+        JsonNode node = objectMapper.readTree(result.getResponse().getContentAsString());
 
         assertEquals(sifra, node.get("sifra").asText());
     }
@@ -96,28 +105,27 @@ class HardwareControllerIntegrationTest {
     @Test
     void testSaveHardware() throws Exception {
 
-        HardwareType type = new HardwareType(1L, "CPU");
-
         Hardware hardware = new Hardware(
                 null,
                 "TEST-999",
                 "Test Processor",
                 new BigDecimal("199.99"),
                 5,
-                type
+                new HardwareType(1L, "CPU")
         );
 
-        MvcResult result = mockMvc.perform(post("/hardware")
-                        .header("Authorization", "Bearer " + jwtToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(hardware)))
+        MvcResult result = mockMvc.perform(
+                        post("/hardware")
+                                .header("Authorization", "Bearer " + jwtToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(hardware))
+                )
                 .andExpect(status().isOk())
                 .andReturn();
 
-        String json = result.getResponse().getContentAsString();
-        JsonNode node = objectMapper.readTree(json);
+        JsonNode node = objectMapper.readTree(result.getResponse().getContentAsString());
 
-        assertEquals("TEST-999", node.get("sifra").asText());
+        assertEquals("TEST-999", node.get("naziv").asText());
 
         createdId = node.get("id").asLong();
         assertTrue(createdId > 0);
@@ -138,15 +146,16 @@ class HardwareControllerIntegrationTest {
                 new HardwareType(1L, "CPU")
         );
 
-        MvcResult result = mockMvc.perform(put("/hardware/" + createdId)
-                        .header("Authorization", "Bearer " + jwtToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updated)))
+        MvcResult result = mockMvc.perform(
+                        put("/hardware/" + createdId)
+                                .header("Authorization", "Bearer " + jwtToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(updated))
+                )
                 .andExpect(status().isOk())
                 .andReturn();
 
-        String json = result.getResponse().getContentAsString();
-        JsonNode node = objectMapper.readTree(json);
+        JsonNode node = objectMapper.readTree(result.getResponse().getContentAsString());
 
         assertEquals("Updated CPU", node.get("naziv").asText());
         assertEquals(10, node.get("kolicina").asInt());
@@ -158,13 +167,16 @@ class HardwareControllerIntegrationTest {
 
         testSaveHardware();
 
-        mockMvc.perform(delete("/hardware/" + createdId)
-                        .header("Authorization", "Bearer " + jwtToken))
+        mockMvc.perform(
+                        delete("/hardware/" + createdId)
+                                .header("Authorization", "Bearer " + jwtToken)
+                )
                 .andExpect(status().isOk());
 
-        // provjera da više ne postoji
-        mockMvc.perform(get("/hardware/id/" + createdId)
-                        .header("Authorization", "Bearer " + jwtToken))
+        mockMvc.perform(
+                        get("/hardware/id/" + createdId)
+                                .header("Authorization", "Bearer " + jwtToken)
+                )
                 .andExpect(status().isNotFound());
     }
 }

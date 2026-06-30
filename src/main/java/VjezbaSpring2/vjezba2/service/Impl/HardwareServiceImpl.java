@@ -69,6 +69,7 @@ public class HardwareServiceImpl implements HardwareService {
     private HardwareDTO map(Hardware h) {
         return new HardwareDTO(
                 h.getNaziv(),
+                h.getSifra(),
                 h.getCijena(),
                 h.getTip(),
                 h.getId(),

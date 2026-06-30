@@ -18,6 +18,9 @@ public class HardwareDTO {
     @NotBlank(message = "Naziv nemoze biti prazan")
     private String naziv;
 
+    @NotBlank(message = "Sifra nemoze biti prazna")
+    private String sifra;
+
     @PositiveOrZero(message = "Cijena mora biti pozitivna")
     private BigDecimal cijena;
 
