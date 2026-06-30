@@ -2,7 +2,6 @@ package VjezbaSpring2.vjezba2.service;
 
 import VjezbaSpring2.vjezba2.domain.Hardware;
 import VjezbaSpring2.vjezba2.dto.HardwareDTO;
-import org.springframework.stereotype.Service;
 
 import java.util.List;
 

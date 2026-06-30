@@ -1,9 +1,11 @@
 package VjezbaSpring2.vjezba2.controllerTest;
 
 import VjezbaSpring2.vjezba2.controller.AuthController;
+import VjezbaSpring2.vjezba2.controller.HardwareController;
 import VjezbaSpring2.vjezba2.domain.Hardware;
 import VjezbaSpring2.vjezba2.domain.HardwareType;
 import VjezbaSpring2.vjezba2.dto.AuthRequestDTO;
+import VjezbaSpring2.vjezba2.dto.HardwareDTO;
 import VjezbaSpring2.vjezba2.dto.JwtResponseDTO;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,9 +39,12 @@ class HardwareControllerIntegrationTest {
     @Autowired
     private AuthController authController;
 
+    @Autowired
+    private HardwareController hardwareController;
+
     private String jwtToken;
 
-    private int createdId;
+    private Long createdId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -127,7 +132,7 @@ class HardwareControllerIntegrationTest {
 
         assertEquals("TEST-999", node.get("sifra").asText());
 
-        createdId = node.get("id").asInt();
+        createdId = node.get("id").asLong();
         assertTrue(createdId > 0);
     }
 
