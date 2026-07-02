@@ -12,9 +12,13 @@
 		<relativePath/>
 	</parent>
 
+	<packaging>jar</packaging>
+
 	<groupId>VjezbaSpring2</groupId>
 	<artifactId>vjezba2</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
+	<name>vjezba2</name>
+	<description>HardwareApp</description>
 
 	<properties>
 		<java.version>21</java.version>
